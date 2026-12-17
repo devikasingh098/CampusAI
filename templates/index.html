@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusAI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+
+        <h2>🤖 CampusAI</h2>
+
+<button onclick="newChat()">💬 New Chat</button>
+        <button>📚 Courses</button>
+        <button>📢 Notices</button>
+        <button>⚙ Settings</button>
+
+    </div>
+
+    <!-- Main Chat -->
+    <div class="main">
+
+        <div class="header">
+    <h2>🤖 CampusAI</h2>
+    <p>Your AI College Assistant</p>
+</div>
+
+        <div class="chat-box" id="chatBox">
+
+        </div>
+
+        <div class="input-area">
+
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Ask anything..."
+            >
+
+            <button onclick="sendMessage()">Send</button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
