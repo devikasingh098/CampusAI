@@ -1,57 +1,669 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusAI</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="CampusAI — Your playful, ultra-fast AI campus companion for courses, notices, coding, DBMS, and academic help at {{ college_name }}.">
+  <meta name="theme-color" content="#FFF9EF">
+  <title>CampusAI — {{ college_name }} Studio</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23304FFE' stroke='%23171717' stroke-width='4'/%3E%3Cpath d='M32 9l5.7 13.8L52 21l-10 10.5L46 46l-14-7.5L18 46l4-14.5L12 21l14.3 1.8z' fill='%23E9FF64' stroke='%23171717' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_version }}">
 </head>
 <body>
+  <div class="app-shell" id="appShell">
 
-<div class="container">
+    <!-- DESKTOP EDITORIAL STUDIO RAIL -->
+    <aside class="studio-rail" aria-label="Primary navigation">
+      <div class="rail-top">
+        <a href="/" class="brand-lockup" data-route="home" aria-label="CampusAI Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+              <rect x="2" y="2" width="36" height="36" rx="9" fill="#304FFE" stroke="#171717" stroke-width="2.5"/>
+              <path d="M20 7.5L23.4 15.8L32.5 16.4L25.6 22.3L27.7 31.2L20 26.4L12.3 31.2L14.4 22.3L7.5 16.4L16.6 15.8L20 7.5Z" fill="#E9FF64" stroke="#171717" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="20" cy="20" r="2.6" fill="#171717"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">CampusAI</span>
+            <span class="brand-sub">{{ college_name }}</span>
+          </span>
+        </a>
 
-    <!-- Sidebar -->
-    <div class="sidebar">
+        <button type="button" class="cta-new-chat" id="railNewChatBtn">
+          <span class="cta-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span>New Chat</span>
+          <kbd class="btn-kbd" aria-hidden="true">Alt N</kbd>
+        </button>
 
-        <h2>🤖 CampusAI</h2>
+        <nav class="rail-nav" aria-label="Main sections">
+          <a href="/" class="rail-link" data-route="home">
+            <span class="link-index">01</span>
+            <span class="link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/></svg>
+            </span>
+            <span class="link-label">Studio</span>
+          </a>
+          <a href="/chat" class="rail-link" data-route="chat">
+            <span class="link-index">02</span>
+            <span class="link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><circle cx="9.2" cy="12" r="1" fill="currentColor"/><circle cx="12.8" cy="12" r="1" fill="currentColor"/><circle cx="16.4" cy="12" r="1" fill="currentColor"/></svg>
+            </span>
+            <span class="link-label">Ask AI</span>
+          </a>
+          <a href="/history" class="rail-link" data-route="history">
+            <span class="link-index">03</span>
+            <span class="link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+            </span>
+            <span class="link-label">History</span>
+            <span class="link-badge" id="railHistoryCount" hidden>0</span>
+          </a>
+          <a href="/courses" class="rail-link" data-route="courses">
+            <span class="link-index">04</span>
+            <span class="link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="M8.5 7.5h7"/></svg>
+            </span>
+            <span class="link-label">Courses</span>
+          </a>
+          <a href="/notices" class="rail-link" data-route="notices">
+            <span class="link-index">05</span>
+            <span class="link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            </span>
+            <span class="link-label">Notices</span>
+            <span class="link-dot" aria-label="New announcements"></span>
+          </a>
+          <a href="/settings" class="rail-link" data-route="settings">
+            <span class="link-index">06</span>
+            <span class="link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="link-label">Settings</span>
+          </a>
+        </nav>
 
-<button onclick="newChat()">💬 New Chat</button>
-        <button>📚 Courses</button>
-        <button>📢 Notices</button>
-        <button>⚙ Settings</button>
+        <button type="button" class="rail-cmd-trigger" id="openCmdPaletteBtn" aria-label="Open quick jump">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <span>Quick jump</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
 
-    </div>
+      <div class="rail-bottom">
+        <div class="rail-status-card" id="railStatusCard">
+          <span class="status-led" id="railStatusLed"></span>
+          <div class="status-meta">
+            <strong id="railStatusLabel">{% if ai_configured %}AI Live · Ready{% else %}Setup Needed{% endif %}</strong>
+            <span id="railStatusSub">{% if ai_configured %}Streaming enabled{% else %}Add GEMINI_API_KEY{% endif %}</span>
+          </div>
+        </div>
+      </div>
+    </aside>
 
-    <!-- Main Chat -->
-    <div class="main">
+    <!-- MOBILE TOP BAR -->
+    <header class="mobile-topbar" aria-label="Mobile header">
+      <a href="/" class="mobile-brand" data-route="home">
+        <svg viewBox="0 0 40 40" width="30" height="30" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="8" fill="#304FFE" stroke="#171717" stroke-width="2.5"/>
+          <path d="M20 7.5L23.4 15.8L32.5 16.4L25.6 22.3L27.7 31.2L20 26.4L12.3 31.2L14.4 22.3L7.5 16.4L16.6 15.8L20 7.5Z" fill="#E9FF64" stroke="#171717" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>CampusAI</span>
+      </a>
+      <div class="mobile-top-actions">
+        <button type="button" class="icon-chip" id="mobileSearchBtn" aria-label="Quick search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        </button>
+        <button type="button" class="icon-chip" data-route="settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button type="button" class="mobile-new-btn" id="mobileNewChatBtn" aria-label="New chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </header>
 
-        <div class="header">
-    <h2>🤖 CampusAI</h2>
-    <p>Your AI College Assistant</p>
-</div>
+    <!-- MAIN CONTENT STAGE -->
+    <main class="stage" id="mainStage">
 
-        <div class="chat-box" id="chatBox">
-
+      <!-- =====================================
+           VIEW 01: EDITORIAL STUDIO DASHBOARD
+           ===================================== -->
+      <section class="view view-home active" id="view-home" data-view="home" aria-label="Studio Dashboard">
+        <div class="ticker-bar" aria-hidden="true">
+          <div class="ticker-track">
+            <span>{{ college_name }} &nbsp;✦&nbsp; AI STUDY COMPANION &nbsp;✦&nbsp; BCA · BBA · B.COM · BA · B.SC &nbsp;✦&nbsp; STREAMING ANSWERS &nbsp;✦&nbsp; LIBRARY 9 AM – 5 PM (MON–SAT) &nbsp;✦&nbsp; ADMISSIONS OPEN IN JUNE &nbsp;✦&nbsp;</span>
+            <span>{{ college_name }} &nbsp;✦&nbsp; AI STUDY COMPANION &nbsp;✦&nbsp; BCA · BBA · B.COM · BA · B.SC &nbsp;✦&nbsp; STREAMING ANSWERS &nbsp;✦&nbsp; LIBRARY 9 AM – 5 PM (MON–SAT) &nbsp;✦&nbsp; ADMISSIONS OPEN IN JUNE &nbsp;✦&nbsp;</span>
+          </div>
         </div>
 
-        <div class="input-area">
+        <div class="home-inner">
+          <!-- Asymmetric Editorial Hero -->
+          <div class="hero-grid">
+            <div class="hero-left">
+              <div class="hero-eyebrow-row">
+                <span class="sticker-pill pill-acid">ISSUE 02 · LIVE</span>
+                <span class="hero-meta-mono" id="homeDateStamp">CAMPUS STUDIO</span>
+              </div>
 
-            <input
-                type="text"
-                id="userInput"
-                placeholder="Ask anything..."
-            >
+              <h1 class="hero-headline">
+                Ask smarter.<br>
+                Study <span class="headline-mark">louder</span><span class="headline-dot">.</span>
+              </h1>
 
-            <button onclick="sendMessage()">Send</button>
+              <p class="hero-lead">
+                Not another boring college portal. CampusAI turns lectures, DBMS, Python, and campus questions into crisp, instant answers grounded in <strong>{{ college_name }}</strong>.
+              </p>
 
+              <!-- Distinctive Inline Ask CampusAI Box -->
+              <form class="hero-ask-form" id="heroAskForm" autocomplete="off">
+                <div class="hero-ask-label">ASK CAMPUSAI</div>
+                <div class="hero-ask-row">
+                  <input
+                    type="text"
+                    id="heroAskInput"
+                    placeholder="Try: Explain SQL INNER vs LEFT JOIN with examples..."
+                    maxlength="4000"
+                    aria-label="Ask CampusAI a question"
+                  >
+                  <button type="submit" class="hero-ask-submit" aria-label="Send question">
+                    <span>Ask</span>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                </div>
+              </form>
+
+              <!-- Creative Quick-Action Chips -->
+              <div class="quick-strip" aria-label="Quick prompts">
+                <button type="button" class="quick-chip chip-ink" data-prompt="What are the library hours at ABC College?">Library hours</button>
+                <button type="button" class="quick-chip chip-acid" data-prompt="Explain Python decorators in simple terms with a code example.">Python decorators</button>
+                <button type="button" class="quick-chip chip-white" data-prompt="What courses are offered at ABC College and what subjects do they cover?">Compare courses</button>
+                <button type="button" class="quick-chip chip-tangerine" data-prompt="Explain 1NF, 2NF, and 3NF in DBMS with a quick table.">DBMS normalization</button>
+                <button type="button" class="quick-chip chip-white" data-prompt="When do admissions begin and how can I contact the college?">Admissions guide</button>
+              </div>
+            </div>
+
+            <!-- Sculptural Cobalt Feature Block -->
+            <aside class="hero-art-card" aria-label="Campus spotlight">
+              <div class="hero-art-top">
+                <span class="hero-art-tag">AI ASSISTANT</span>
+                <span class="hero-art-num">01</span>
+              </div>
+
+              <div class="hero-mascot-stage" aria-hidden="true">
+                <svg class="hero-mascot" viewBox="0 0 260 220" fill="none">
+                  <!-- Decorative orbital arc -->
+                  <ellipse cx="130" cy="112" rx="108" ry="52" transform="rotate(-14 130 112)" stroke="#E9FF64" stroke-width="2.5" stroke-dasharray="6 8"/>
+                  <!-- Playful geometric starburst -->
+                  <path d="M130 22L147 68L196 58L170 100L210 132L160 144L162 195L125 162L82 190L92 140L44 122L88 94L70 46L114 66L130 22Z" fill="#E9FF64" stroke="#171717" stroke-width="4" stroke-linejoin="round"/>
+                  <!-- Playful mascot eyes -->
+                  <circle cx="114" cy="112" r="10" fill="#171717"/>
+                  <circle cx="111" cy="108" r="3" fill="#FFFFFF"/>
+                  <circle cx="146" cy="107" r="10" fill="#171717"/>
+                  <circle cx="143" cy="103" r="3" fill="#FFFFFF"/>
+                  <path d="M114 132C122 143 139 141 148 128" stroke="#171717" stroke-width="4.5" stroke-linecap="round"/>
+                  <!-- Tangerine accent dot -->
+                  <circle cx="212" cy="54" r="16" fill="#FF6838" stroke="#171717" stroke-width="3.5"/>
+                  <!-- Floating mini diamond -->
+                  <rect x="34" y="48" width="18" height="18" transform="rotate(24 43 57)" fill="#FFFFFF" stroke="#171717" stroke-width="3"/>
+                </svg>
+              </div>
+
+              <div class="hero-art-stats">
+                <div class="art-stat">
+                  <span class="art-stat-val">05</span>
+                  <span class="art-stat-key">Degree Tracks</span>
+                </div>
+                <div class="art-stat">
+                  <span class="art-stat-val">SSE</span>
+                  <span class="art-stat-key">Live Stream</span>
+                </div>
+                <div class="art-stat">
+                  <span class="art-stat-val">9–5</span>
+                  <span class="art-stat-key">Library Hrs</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Asymmetric Editorial Bento Grid -->
+          <div class="bento-grid">
+            <!-- Recent Conversations -->
+            <section class="bento-card bento-recent" aria-label="Recent conversations">
+              <div class="section-head-row">
+                <div>
+                  <span class="section-kicker">02 · ARCHIVE</span>
+                  <h2 class="section-title">Recent Chats</h2>
+                </div>
+                <a href="/history" class="text-arrow-link" data-route="history">All threads →</a>
+              </div>
+              <div class="recent-list" id="dashboardRecentList"></div>
+            </section>
+
+            <!-- Urgent Announcement Clipping -->
+            <section class="bento-card bento-notice-clip" aria-label="Featured campus announcement">
+              <div class="clip-pin" aria-hidden="true">PINNED DISPATCH</div>
+              <div class="clip-date">ANNUAL WINDOW · JUNE</div>
+              <h2 class="clip-title">Admissions open every June — get your checklist ready.</h2>
+              <p class="clip-body">
+                Five undergraduate programs available across Computing, Business, Commerce, Arts &amp; Science. Need details on fees or campus hours? Ask CampusAI directly.
+              </p>
+              <div class="clip-actions">
+                <a href="/notices" class="clip-btn" data-route="notices">Read Dispatch</a>
+                <button type="button" class="clip-btn-ghost" data-prompt="Give me an admission checklist and key details for ABC College.">Ask AI</button>
+              </div>
+            </section>
+
+            <!-- Course Shortcuts Strip -->
+            <section class="bento-card bento-courses-strip" aria-label="Course shortcuts">
+              <div class="section-head-row">
+                <div>
+                  <span class="section-kicker">03 · PROGRAMS</span>
+                  <h2 class="section-title">Jump by Degree</h2>
+                </div>
+                <a href="/courses" class="text-arrow-link" data-route="courses">Explore all →</a>
+              </div>
+              <div class="degree-shortcut-row" id="dashboardCourseRow"></div>
+            </section>
+
+            <!-- Student Resources Ledger -->
+            <section class="bento-card bento-resources" aria-label="Student resources">
+              <div class="section-head-row">
+                <div>
+                  <span class="section-kicker">04 · DIRECTORY</span>
+                  <h2 class="section-title">Student Resources</h2>
+                </div>
+                <span class="mini-badge">VERIFIED</span>
+              </div>
+              <div class="resource-list" id="dashboardResourceList"></div>
+            </section>
+          </div>
         </div>
+      </section>
 
+      <!-- =====================================
+           VIEW 02: CHAT INTERFACE (STAR PAGE)
+           ===================================== -->
+      <section class="view view-chat" id="view-chat" data-view="chat" aria-label="AI Chat">
+        <div class="chat-layout">
+          <header class="chat-topbar">
+            <div class="chat-top-left">
+              <button type="button" class="chat-title-btn" id="chatTitleDisplay" title="Click to rename conversation">
+                <span id="chatTitleText">New Conversation</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <span class="chat-mode-pill" id="chatModePill">Concise · Stream</span>
+            </div>
+
+            <div class="chat-top-right">
+              <button type="button" class="chat-action-pill" id="chatHistoryQuickBtn" data-route="history" aria-label="View chat history">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+                <span>History</span>
+              </button>
+              <button type="button" class="chat-action-pill" id="chatExportBtn" aria-label="Export conversation as Markdown" title="Export Markdown">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                <span>Export</span>
+              </button>
+              <button type="button" class="chat-action-pill pill-new" id="chatNewBtn" aria-label="Start new chat">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>New</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Notice Banner when GEMINI_API_KEY is missing -->
+          <div class="api-warning-banner" id="apiWarningBanner" {% if ai_configured %}hidden{% endif %}>
+            <span class="warn-tag">API KEY</span>
+            <p>Live AI replies need <code>GEMINI_API_KEY</code> set in your environment or Vercel dashboard. Campus directory, Courses, Notices &amp; History work right now.</p>
+          </div>
+
+          <!-- Scrollable Conversation Feed -->
+          <div class="chat-scroll" id="chatScroll" role="log" aria-live="polite" aria-label="Conversation messages">
+            <div class="chat-column" id="chatColumn">
+              <!-- Empty State -->
+              <div class="chat-empty-state" id="chatEmptyState">
+                <div class="empty-spark" aria-hidden="true">
+                  <svg viewBox="0 0 96 96" width="84" height="84" fill="none">
+                    <path d="M48 6L57.5 31.5L84 26L68 48L86 68L59.5 67L52 91L39 68L13 74L28 51L10 31L36 33L48 6Z" fill="#E9FF64" stroke="#171717" stroke-width="3.5" stroke-linejoin="round"/>
+                    <circle cx="40" cy="46" r="4.5" fill="#171717"/>
+                    <circle cx="56" cy="44" r="4.5" fill="#171717"/>
+                    <path d="M40 57C44 62 52 61 57 55" stroke="#171717" stroke-width="3.5" stroke-linecap="round"/>
+                    <circle cx="78" cy="18" r="7" fill="#FF6838" stroke="#171717" stroke-width="2.5"/>
+                  </svg>
+                </div>
+                <span class="empty-kicker">READY WHEN YOU ARE</span>
+                <h2 class="empty-title">What are we cracking today?</h2>
+                <p class="empty-sub">Ask about {{ college_name }} info, debug Python, prep for DBMS vivas, or turn rough notes into exam-ready cheat sheets.</p>
+
+                <div class="suggestion-grid">
+                  <button type="button" class="suggest-chip" data-chat-prompt="What are the library hours and contact details for ABC College?">
+                    <span class="sc-tag tag-cobalt">CAMPUS</span>
+                    <span class="sc-text">Library hours &amp; contact desk</span>
+                  </button>
+                  <button type="button" class="suggest-chip" data-chat-prompt="List all courses offered at ABC College and help me choose one.">
+                    <span class="sc-tag tag-acid">COURSES</span>
+                    <span class="sc-text">Compare all 5 degree programs</span>
+                  </button>
+                  <button type="button" class="suggest-chip" data-chat-prompt="Write a clean Python function to check palindromes and explain its time complexity.">
+                    <span class="sc-tag tag-tangerine">PYTHON</span>
+                    <span class="sc-text">Palindrome function + Big-O</span>
+                  </button>
+                  <button type="button" class="suggest-chip" data-chat-prompt="Explain SQL INNER JOIN, LEFT JOIN, and RIGHT JOIN with a Markdown table and example query.">
+                    <span class="sc-tag tag-ink">DBMS</span>
+                    <span class="sc-text">SQL Joins cheat sheet</span>
+                  </button>
+                  <button type="button" class="suggest-chip" data-chat-prompt="Create a realistic 7-day study plan for Data Science fundamentals.">
+                    <span class="sc-tag tag-cobalt">PLAN</span>
+                    <span class="sc-text">7-day Data Science study plan</span>
+                  </button>
+                  <button type="button" class="suggest-chip" data-chat-prompt="Explain the difference between lists, tuples, and sets in Python.">
+                    <span class="sc-tag tag-acid">VIVA</span>
+                    <span class="sc-text">List vs Tuple vs Set</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dynamic messages appended here cleanly via DOM nodes -->
+              <div class="messages-list" id="messagesList"></div>
+            </div>
+          </div>
+
+          <button type="button" class="scroll-bottom-btn" id="scrollBottomBtn" hidden aria-label="Scroll to latest message">
+            ↓ Latest
+          </button>
+
+          <!-- Sticky Editorial Composer -->
+          <div class="composer-wrap">
+            <form class="composer-box" id="chatForm">
+              <div class="composer-meta-row">
+                <div class="subject-pills" id="composerSubjectPills" role="group" aria-label="Subject focus">
+                  <button type="button" class="subj-pill active" data-subject="General">General</button>
+                  <button type="button" class="subj-pill" data-subject="Python">Python</button>
+                  <button type="button" class="subj-pill" data-subject="DBMS">DBMS</button>
+                  <button type="button" class="subj-pill" data-subject="Data Science">Data Science</button>
+                  <button type="button" class="subj-pill" data-subject="Admissions">Admissions</button>
+                </div>
+                <span class="composer-hint" id="composerHint">Enter to send · Shift+Enter newline</span>
+              </div>
+
+              <div class="composer-input-row">
+                <textarea
+                  id="userInput"
+                  rows="1"
+                  placeholder="Ask CampusAI anything..."
+                  maxlength="4000"
+                  aria-label="Message input"
+                ></textarea>
+
+                <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" id="sendIcon"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" id="stopIcon" hidden><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           VIEW 03: CHAT HISTORY ARCHIVE
+           ===================================== -->
+      <section class="view view-history" id="view-history" data-view="history" aria-label="Chat History">
+        <div class="page-inner">
+          <div class="page-masthead">
+            <div>
+              <span class="section-kicker">03 · CONVERSATION ARCHIVE</span>
+              <h1 class="page-title">History<span class="headline-dot">.</span></h1>
+              <p class="page-lead">Stored privately in your browser for instant zero-latency recall. Jump right back into any thread.</p>
+            </div>
+            <div class="masthead-stat-block bg-acid">
+              <span class="big-num" id="historyTotalNum">00</span>
+              <span class="big-num-label">SAVED THREADS</span>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <input type="search" id="historySearchInput" placeholder="Search conversations..." aria-label="Search chat history">
+            </div>
+            <div class="filter-pills" id="historyFilterPills">
+              <button type="button" class="filter-pill active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="pinned">Pinned</button>
+            </div>
+            <button type="button" class="danger-outline-btn" id="historyClearAllBtn">Clear All</button>
+          </div>
+
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           VIEW 04: COURSES CATALOG
+           ===================================== -->
+      <section class="view view-courses" id="view-courses" data-view="courses" aria-label="Courses">
+        <div class="page-inner">
+          <div class="page-masthead">
+            <div>
+              <span class="section-kicker">04 · ACADEMIC CATALOG · {{ college_name }}</span>
+              <h1 class="page-title">Courses<span class="headline-dot">.</span></h1>
+              <p class="page-lead">Programs from the verified {{ college_name }} directory. Pick any track to jump straight into an AI-powered study chat.</p>
+            </div>
+            <div class="masthead-stat-block bg-cobalt">
+              <span class="big-num" id="coursesTotalNum">05</span>
+              <span class="big-num-label">DEGREE TRACKS</span>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <input type="search" id="courseSearchInput" placeholder="Search degree or subject (e.g. Python, DBMS, Accounts)..." aria-label="Search courses">
+            </div>
+            <div class="filter-pills" id="courseFilterPills">
+              <button type="button" class="filter-pill active" data-category="all">All</button>
+              <button type="button" class="filter-pill" data-category="computing">Computing</button>
+              <button type="button" class="filter-pill" data-category="business">Business</button>
+              <button type="button" class="filter-pill" data-category="arts">Arts</button>
+              <button type="button" class="filter-pill" data-category="science">Science</button>
+            </div>
+          </div>
+
+          <div class="courses-poster-grid" id="coursesGrid"></div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           VIEW 05: EDITORIAL NOTICES
+           ===================================== -->
+      <section class="view view-notices" id="view-notices" data-view="notices" aria-label="Notices">
+        <div class="page-inner">
+          <div class="broadsheet-header">
+            <div class="broadsheet-meta">
+              <span>{{ college_name | upper }} DISPATCH</span>
+              <span>CAMPUS BULLETIN BOARD</span>
+            </div>
+            <h1 class="broadsheet-title">NOTICES</h1>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="filter-pills" id="noticeFilterPills">
+              <button type="button" class="filter-pill active" data-category="all">All Dispatches</button>
+              <button type="button" class="filter-pill" data-category="Admissions">Admissions</button>
+              <button type="button" class="filter-pill" data-category="Library">Library</button>
+              <button type="button" class="filter-pill" data-category="Accounts">Accounts</button>
+              <button type="button" class="filter-pill" data-category="Academics">Academics</button>
+              <button type="button" class="filter-pill" data-category="Campus">Campus</button>
+            </div>
+          </div>
+
+          <div class="notices-layout" id="noticesContainer"></div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           VIEW 06: STUDIO SETTINGS
+           ===================================== -->
+      <section class="view view-settings" id="view-settings" data-view="settings" aria-label="Settings">
+        <div class="page-inner">
+          <div class="page-masthead">
+            <div>
+              <span class="section-kicker">06 · CONTROL ROOM</span>
+              <h1 class="page-title">Settings<span class="headline-dot">.</span></h1>
+              <p class="page-lead">Tune how CampusAI answers, check live backend diagnostics, and manage your local conversation archive.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- AI Preferences -->
+            <section class="settings-card">
+              <h2 class="settings-card-title">AI Response Style</h2>
+              <p class="settings-card-desc">Applied to every message sent to CampusAI.</p>
+
+              <div class="style-selector" id="settingStyleGroup" role="radiogroup" aria-label="Response style">
+                <button type="button" class="style-option" data-style="concise">
+                  <strong>Concise</strong>
+                  <span>Fast, crisp answers (default)</span>
+                </button>
+                <button type="button" class="style-option" data-style="detailed">
+                  <strong>Detailed</strong>
+                  <span>Deep academic explanations</span>
+                </button>
+                <button type="button" class="style-option" data-style="coach">
+                  <strong>Study Coach</strong>
+                  <span>Step-by-step tutor + practice</span>
+                </button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Stream responses live</strong>
+                  <p>Display tokens as they arrive via SSE for lower latency.</p>
+                </div>
+                <label class="studio-toggle">
+                  <input type="checkbox" id="toggleStreaming">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Enter to send</strong>
+                  <p>Press Enter to submit chat, Shift+Enter for a newline.</p>
+                </div>
+                <label class="studio-toggle">
+                  <input type="checkbox" id="toggleEnterSend">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Reduced motion</strong>
+                  <p>Keep UI transitions minimal and crisp.</p>
+                </div>
+                <label class="studio-toggle">
+                  <input type="checkbox" id="toggleReducedMotion">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </section>
+
+            <!-- Live Diagnostics -->
+            <section class="settings-card card-ink">
+              <div class="diag-head">
+                <h2 class="settings-card-title">System Diagnostics</h2>
+                <button type="button" class="diag-refresh-btn" id="refreshHealthBtn">Recheck</button>
+              </div>
+              <p class="settings-card-desc">Real-time status from <code>/api/health</code> and session latency telemetry.</p>
+              <div class="diag-list" id="diagList"></div>
+            </section>
+
+            <!-- College Directory -->
+            <section class="settings-card card-acid">
+              <h2 class="settings-card-title">College Directory</h2>
+              <p class="settings-card-desc">Injected directly into CampusAI's system instructions from <code>college_data.json</code>.</p>
+              <dl class="directory-dl" id="settingsDirectoryDl"></dl>
+            </section>
+
+            <!-- Data & Shortcuts -->
+            <section class="settings-card">
+              <h2 class="settings-card-title">Data &amp; Shortcuts</h2>
+              <p class="settings-card-desc">Your chats never leave your browser except when sent for an AI reply.</p>
+
+              <div class="data-actions">
+                <button type="button" class="studio-btn" id="exportAllChatsBtn">Export All Chats (.json)</button>
+                <button type="button" class="danger-outline-btn" id="settingsClearDataBtn">Delete All Local Chats</button>
+              </div>
+
+              <div class="shortcut-list">
+                <div class="shortcut-item"><kbd>Ctrl / ⌘ + K</kbd><span>Quick jump palette</span></div>
+                <div class="shortcut-item"><kbd>Alt + N</kbd><span>Start a new chat</span></div>
+                <div class="shortcut-item"><kbd>/</kbd><span>Focus chat input</span></div>
+                <div class="shortcut-item"><kbd>Esc</kbd><span>Stop stream / close modal</span></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM FLOATING DOCK -->
+    <nav class="mobile-dock" aria-label="Mobile navigation">
+      <a href="/" class="dock-item" data-route="home">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+        <span>Studio</span>
+      </a>
+      <a href="/chat" class="dock-item" data-route="chat">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>
+        <span>Ask AI</span>
+      </a>
+      <a href="/history" class="dock-item" data-route="history">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+        <span>History</span>
+      </a>
+      <a href="/courses" class="dock-item" data-route="courses">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/></svg>
+        <span>Courses</span>
+      </a>
+      <a href="/notices" class="dock-item" data-route="notices">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span>Notices</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- QUICK JUMP COMMAND PALETTE -->
+  <div class="cmd-overlay" id="cmdOverlay" hidden>
+    <div class="cmd-modal" role="dialog" aria-modal="true" aria-label="Quick jump palette">
+      <div class="cmd-input-wrap">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="text" id="cmdInput" placeholder="Jump to a page, course, notice, or ask CampusAI..." autocomplete="off">
+        <button type="button" class="cmd-esc" id="cmdCloseBtn">ESC</button>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
     </div>
+  </div>
 
-</div>
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
-
+  <!-- SERVER-BOOTSTRAP DATA (eliminates extra waterfall requests on load) -->
+  <script>
+    window.__CAMPUSAI_BOOTSTRAP__ = {
+      collegeData: {{ college_data | tojson }},
+      aiConfigured: {{ ai_configured | tojson }},
+      modelName: {{ model_name | tojson }},
+      assetVersion: {{ asset_version | tojson }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/script.js') }}?v={{ asset_version }}" defer></script>
 </body>
 </html>
