@@ -1,10 +1,228 @@
 {
+  "schema_version": 2,
   "college_name": "ABC College",
-  "library_hours": "The library is open from 9:00 AM to 5:00 PM, Monday to Saturday.",
-  "admission": "Admissions usually begin in June every year.",
-  "fees": "Please contact the Accounts Office for the latest fee structure.",
-  "courses": "BCA, BBA, B.Com, BA, B.Sc.",
-  "contact": "Phone: +91-9876543210, Email: info@abccollege.edu",
-  "principal": "Dr. ABC",
-  "location": "Main Campus, City, State"
+  "data_status": "demo_placeholder",
+  "is_verified": false,
+  "last_updated": null,
+  "official_website": null,
+  "verification_note": "The records currently loaded in this directory are unverified demonstration placeholders. Confirm official schedules, fees, admissions dates, and contact details directly with your college office.",
+  "directory": [
+    {
+      "id": "college_identity",
+      "category": "Campus",
+      "label": "College Name",
+      "value": "ABC College",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "Administration Office",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "library_hours",
+      "category": "Library",
+      "label": "Library Hours",
+      "value": "The library is open from 9:00 AM to 5:00 PM, Monday to Saturday.",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "College Library Desk",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "admissions",
+      "category": "Admissions",
+      "label": "Admissions",
+      "value": "Admissions usually begin in June every year.",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "Admissions Office",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "fees",
+      "category": "Accounts",
+      "label": "Fees",
+      "value": "Fee details are not published in this directory. Please contact the Accounts Office for the latest official fee structure.",
+      "status": "unavailable",
+      "verified": false,
+      "official_office": "Accounts Office",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "timetables",
+      "category": "Timetables",
+      "label": "Timetables",
+      "value": "Official class and exam timetables are not loaded yet. Please check your department notice board or college office.",
+      "status": "unavailable",
+      "verified": false,
+      "official_office": "Department Office",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "contact",
+      "category": "Contact",
+      "label": "Contact Information",
+      "value": "Placeholder demo entry: Phone +91-9876543210, Email info@abccollege.edu (replace with verified college contact details).",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "Main Administration Desk",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "principal",
+      "category": "Campus",
+      "label": "Principal",
+      "value": "Placeholder demo entry: Dr. ABC (unverified — confirm via official college directory).",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "Principal's Office",
+      "source_url": null,
+      "last_updated": null
+    },
+    {
+      "id": "location",
+      "category": "Contact",
+      "label": "Campus Location",
+      "value": "Placeholder demo entry: Main Campus, City, State (replace with verified campus address).",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "Administration Office",
+      "source_url": null,
+      "last_updated": null
+    }
+  ],
+  "courses": [
+    {
+      "code": "BCA",
+      "name": "Bachelor of Computer Applications",
+      "category": "computing",
+      "tag": "Computing",
+      "duration": "Track info unverified",
+      "verified": false,
+      "status": "demo_placeholder",
+      "description": "Core programming, databases, web engineering, and applied data skills. Confirm exact syllabus and seats with the college office.",
+      "topics": ["Python", "DBMS", "Data Structures", "Web Dev"],
+      "prompt": "Give me a crisp study roadmap and core concepts guide for BCA, focusing on Python and DBMS."
+    },
+    {
+      "code": "BBA",
+      "name": "Bachelor of Business Administration",
+      "category": "business",
+      "tag": "Business",
+      "duration": "Track info unverified",
+      "verified": false,
+      "status": "demo_placeholder",
+      "description": "Management fundamentals, marketing strategy, organizational behavior, and business analytics. Confirm exact syllabus with the department.",
+      "topics": ["Management", "Marketing", "Finance", "Strategy"],
+      "prompt": "Outline key foundational subjects and exam preparation tips for BBA students."
+    },
+    {
+      "code": "B.Com",
+      "name": "Bachelor of Commerce",
+      "category": "business",
+      "tag": "Commerce",
+      "duration": "Track info unverified",
+      "verified": false,
+      "status": "demo_placeholder",
+      "description": "Financial accounting, taxation, economics, auditing, and commercial law foundations. Confirm exact syllabus with the department.",
+      "topics": ["Accounting", "Taxation", "Economics", "Auditing"],
+      "prompt": "Help me understand core B.Com concepts and how to master financial accounting quickly."
+    },
+    {
+      "code": "BA",
+      "name": "Bachelor of Arts",
+      "category": "arts",
+      "tag": "Humanities",
+      "duration": "Track info unverified",
+      "verified": false,
+      "status": "demo_placeholder",
+      "description": "Critical thinking, communication, literature, social sciences, and structured academic writing. Confirm available majors with the college office.",
+      "topics": ["Writing", "Literature", "Sociology", "Policy"],
+      "prompt": "Suggest effective academic writing and study frameworks for BA students."
+    },
+    {
+      "code": "B.Sc.",
+      "name": "Bachelor of Science",
+      "category": "science",
+      "tag": "Science",
+      "duration": "Track info unverified",
+      "verified": false,
+      "status": "demo_placeholder",
+      "description": "Analytical reasoning, quantitative methods, scientific foundations, and lab-ready problem solving. Confirm available specializations with the department.",
+      "topics": ["Mathematics", "Statistics", "Lab Theory", "Data Science"],
+      "prompt": "Give me a structured study guide covering quantitative problem-solving and Data Science basics for B.Sc. students."
+    }
+  ],
+  "notices": [
+    {
+      "id": "admissions-demo",
+      "featured": true,
+      "category": "Admissions",
+      "date": "Date unverified",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "Admissions Office",
+      "source_url": null,
+      "title": "Sample notice: Admissions cycle typically begins in June",
+      "body": "This is a placeholder demonstration entry — not an official announcement. Confirm actual application dates, eligibility, and required documents with the Admissions Office.",
+      "prompt": "What general checklist should students prepare before college admissions open?"
+    },
+    {
+      "id": "library-demo",
+      "featured": false,
+      "category": "Library",
+      "date": "Schedule unverified",
+      "status": "demo_placeholder",
+      "verified": false,
+      "official_office": "College Library Desk",
+      "source_url": null,
+      "title": "Sample notice: Library hours placeholder (9:00 AM – 5:00 PM)",
+      "body": "Listed as Mon–Sat demo data in this template. Always confirm holiday timings and borrowing rules directly at the College Library Desk.",
+      "prompt": "Give me practical tips for using a college library effectively during exam prep."
+    },
+    {
+      "id": "fees-office",
+      "featured": false,
+      "category": "Accounts",
+      "date": "Official office required",
+      "status": "unavailable",
+      "verified": false,
+      "official_office": "Accounts Office",
+      "source_url": null,
+      "title": "Fee structure not yet published here",
+      "body": "No verified fee figures are stored in CampusAI. Contact the Accounts Office directly for official fee schedules, deadlines, and payment receipts.",
+      "prompt": "What questions should I ask the Accounts Office when confirming college fees and deadlines?"
+    },
+    {
+      "id": "timetables-office",
+      "featured": false,
+      "category": "Timetables",
+      "date": "Not loaded",
+      "status": "unavailable",
+      "verified": false,
+      "official_office": "Department Office",
+      "source_url": null,
+      "title": "Class & exam timetables unavailable",
+      "body": "Official timetables have not been uploaded to this knowledge base yet. Check your department notice board or official college portal.",
+      "prompt": "Help me build a balanced weekly study timetable for my college classes."
+    },
+    {
+      "id": "study-desk",
+      "featured": false,
+      "category": "Academics",
+      "date": "Always available",
+      "status": "system_feature",
+      "verified": true,
+      "official_office": "CampusAI Assistant",
+      "source_url": null,
+      "title": "AI Academic Study Support is active",
+      "body": "Even while campus-specific records await verification, CampusAI can help with Python, SQL, DBMS, Data Science, exam preparation, and study plans right now.",
+      "prompt": "Create a quick 5-topic revision checklist for Python and DBMS exams."
+    }
+  ]
 }

@@ -1,24 +1,28 @@
 # CampusAI — Experimental Editorial AI Campus Studio
 
-CampusAI is a fast, playful, editorial-style AI campus assistant powered by Flask and Google Gemini (`google-genai`). It helps students with college info, admissions, courses, notices, Python, DBMS, Data Science, and everyday academic questions.
+CampusAI is a fast, editorial-style AI campus assistant powered by Flask and Google Gemini (`google-genai`). It helps students with Python, SQL, DBMS, Data Science, exam prep, and college information while transparently distinguishing verified records from demo placeholder entries.
 
-## What's New
+## Features
 
 - **Experimental Editorial Design System**: Warm cream (`#FFF9EF`), electric cobalt (`#304FFE`), tangerine (`#FF6838`), acid yellow (`#E9FF64`), deep ink (`#171717`), and white (`#FFFFFF`) with `Bricolage Grotesque`, `Plus Jakarta Sans`, and `JetBrains Mono`.
+- **Single Source of Truth Knowledge Base (`chatbot/college_data.json` v2)**:
+  - Structured categories (`Campus`, `Library`, `Admissions`, `Accounts`, `Timetables`, `Contact`, `Academics`), courses, and notices with explicit `status` (`verified`, `demo_placeholder`, `unavailable`, `system_feature`), `official_office`, `source_url`, and `last_updated` metadata.
+  - Shared identically across Dashboard, Courses, Notices, Settings, and Gemini's `system_instruction`.
+  - Placeholder entries are explicitly marked as **DEMO / UNVERIFIED** and never presented as confirmed real facts.
 - **Full Multi-View Studio**:
-  - **Studio Dashboard (`/`)**: Asymmetric editorial hero with inline Ask CampusAI command bar, custom starburst mascot, quick-action chips, recent chats, pinned campus dispatch, degree shortcuts, and verified student resources.
-  - **Ask AI Chat (`/chat`)**: Streaming SSE responses (`/chat/stream`), XSS-safe Markdown rendering (headings, lists, tables, blockquotes), syntax-highlighted code blocks with copy buttons, regenerate & stop streaming, multi-turn conversation history, latency telemetry (`TTFT` + total), and Markdown export.
-  - **History Archive (`/history`)**: Instant local search, pinned threads, inline rename, delete, clear all (2-step inline confirm), and JSON export.
-  - **Courses Catalog (`/courses`)**: Asymmetric poster grid built around the degrees in `chatbot/college_data.json` with live search, category filters, and one-click AI study prompts.
-  - **Notices Broadsheet (`/notices`)**: Newspaper-inspired campus bulletin board with featured admissions dispatch and category filters.
-  - **Settings & Diagnostics (`/settings`)**: Response style selector (`Concise`, `Detailed`, `Study Coach`), live streaming toggle, Enter-to-send toggle, reduced motion toggle, live `/api/health` diagnostics, college directory viewer, and keyboard shortcuts (`Ctrl/Cmd + K`, `Alt + N`, `/`, `Esc`).
-- **Performance & Reliability**:
-  - Zero-build frontend (~35 KB gzipped total across HTML, CSS, and JS).
-  - Lazy, thread-safe Gemini client initialization (never crashes on startup if `GEMINI_API_KEY` is unset).
-  - In-memory caching of `chatbot/college_data.json` injected directly into Gemini's `system_instruction`.
-  - Intentional responsive mobile layout with sticky top bar, floating bottom studio dock, and `100dvh` viewport locking.
+  - **Studio Dashboard (`/`)**: Asymmetric hero with inline Ask CampusAI bar, starburst mascot, quick-action chips, recent chats, featured notice clipping, degree shortcuts, and student resources ledger.
+  - **Ask AI Chat (`/chat`)**: Streaming SSE responses (`/chat/stream`) using `gemini-3.5-flash-lite` by default, clean EOF termination (no hung Thinking state), Stop generating, Retry/Regenerate, partial-text preservation on stream interruption, XSS-safe Markdown (headings, lists, tables, blockquotes, syntax-highlighted code blocks with copy buttons), `TTFT` + total latency telemetry, inline rename, and Markdown export.
+  - **History Archive (`/history`)**: Private browser-side `localStorage` archive (gracefully degrades to session memory if storage is blocked/full) with search, pinned threads, delete, and 2-step clear confirmation.
+  - **Courses Catalog (`/courses`)**: Asymmetric poster grid driven by `college_data.json` with live search, category filters, and one-click AI study prompts.
+  - **Notices Broadsheet (`/notices`)**: Newspaper-style campus bulletin board with clear demo/unverified labels, official-office pointers, and category filters.
+  - **Settings & Diagnostics (`/settings`)**: Response style selector (`Concise`, `Detailed`, `Study Coach`), live streaming toggle, Enter-to-send toggle, reduced motion toggle, separate **Server Health** (`Recheck` → `GET /api/health`) and on-demand **Gemini Connection** (`Test AI` → `POST /api/diagnostics/ping`), directory viewer, JSON export, and keyboard shortcuts (`Ctrl/Cmd + K`, `Alt + N`, `/`, `Esc`).
+- **Security & Performance**:
+  - Zero-build frontend (~36 KB gzipped total across HTML, CSS, and JS).
+  - Strict `Content-Security-Policy` (`script-src 'self'` with no inline executable JS), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
+  - Request body cap (`128 KB`), message cap (`4,000` chars), bounded history (`10` turns / `16,000` chars), strict role allowlist (drops injected `system` roles), prompt-injection rules, and sanitized error responses (zero secret/traceback leaks).
+  - Best-effort per-warm-instance burst limiter (`RATE_LIMIT_PER_MIN`, default `20/min`) returning HTTP `429` with `Retry-After`. For global cross-instance rate limiting on Vercel, configure Vercel WAF / Firewall rate-limit rules.
 
-## Installation & Local Development
+## Installation & Local Development (Windows / macOS / Linux)
 
 ### 1. Clone the repository
 
@@ -27,26 +31,34 @@ git clone https://github.com/devikasingh098/CampusAI.git
 cd CampusAI
 ```
 
-### 2. Create a virtual environment and install dependencies
+### 2. Create a virtual environment and install pinned dependencies
+
+```powershell
+# Windows (PowerShell)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+*(If PowerShell blocks script activation, run `.\.venv\Scripts\pip.exe install -r requirements.txt` and `.\.venv\Scripts\python.exe app.py` directly.)*
 
 ```bash
-python -m venv .venv
-# Windows
-.venv\Scripts\activate
 # macOS / Linux
+python3 -m venv .venv
 source .venv/bin/activate
-
 pip install -r requirements.txt
 ```
 
 ### 3. Configure environment variables
 
-Copy `.env.example` to `.env` and add your Gemini API key:
+Copy `.env.example` to `.env` and set your Gemini API key:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
-# Optional: override model (defaults to gemini-3.5-flash)
-# GEMINI_MODEL=gemini-3.5-flash
+# Optional overrides:
+# GEMINI_MODEL=gemini-3.5-flash-lite
+# RATE_LIMIT_PER_MIN=20
+# FLASK_DEBUG=true
 ```
 
 ### 4. Run the application
@@ -57,31 +69,48 @@ python app.py
 
 Open `http://127.0.0.1:5000`.
 
+### 5. Run the automated test suite
+
+```powershell
+# Windows
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+node tests/test_xss.js
+node --check static/js/script.js
+```
+
+## Updating College Information
+
+Edit `chatbot/college_data.json` with your institution's real details. Set `"verified": true`, `"status": "verified"`, `"source_url"`, and `"last_updated"` **only** for entries you have confirmed with official sources. Leave unconfirmed entries marked `"verified": false` so CampusAI never presents placeholders as facts.
+
 ## API Endpoints
 
-- `GET /`, `/chat`, `/history`, `/courses`, `/notices`, `/settings` — Serve the app shell (direct refresh supported).
-- `POST /chat/stream` — Server-Sent Events (SSE) streaming AI chat endpoint.
-- `POST /chat` — Synchronous AI chat endpoint (preserved for backwards compatibility).
-- `GET /api/college-data` — Cached campus directory JSON.
-- `GET /api/health` — Live backend configuration and streaming readiness check.
+| Method & Path | Purpose |
+| --- | --- |
+| `GET /`, `/chat`, `/history`, `/courses`, `/notices`, `/settings` | App shell (direct refresh supported). |
+| `POST /chat/stream` | Server-Sent Events (SSE) streaming AI chat endpoint. |
+| `POST /chat` | Synchronous AI chat endpoint (backwards compatible). |
+| `GET /api/college-data` | Cached structured knowledge base JSON (`Cache-Control: public, max-age=300`). |
+| `GET /api/health` | Server health, API key presence, KB summary, and warm-instance AI verification state (`no-store`). |
+| `POST /api/diagnostics/ping` | On-demand live Gemini connectivity check (only called when you click **Test AI**). |
 
-## Deployment
+## Deployment (Vercel)
 
-Configured for Vercel via `vercel.json` (`@vercel/python`).
+Configured via `vercel.json` (`@vercel/python`).
 
 ### Production Environment Variables
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | **Yes** | — | Authenticates server-side calls to the Gemini API (never exposed to frontend JS). |
-| `GEMINI_MODEL` | No | `gemini-3.5-flash` | Overrides the Gemini model used for generation and streaming. |
-| `FLASK_DEBUG` | No | `false` | Leave unset / `false` in production; only enable locally for debugging. |
+| `GEMINI_API_KEY` | **Yes** | — | Server-side Gemini API authentication (never exposed to frontend JS). |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Overrides the Gemini model used for generation and streaming. |
+| `RATE_LIMIT_PER_MIN` | No | `20` | Best-effort per-instance burst limit per client IP on AI endpoints. |
+| `FLASK_DEBUG` | No | `false` | Leave unset / `false` in production; enable only locally. |
 
-> **Vercel Streaming Note:** `/chat/stream` uses Server-Sent Events (`text/event-stream`) with `X-Accel-Buffering: no`. Streaming requests are still bounded by Vercel's function `maxDuration` limit, and if a proxy buffers chunks, users can toggle **Stream responses live** off in Settings to fall back to `POST /chat`.
+> **Vercel Notes:** `/chat/stream` sets `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`, and `Content-Encoding: identity`, and omits hop-by-hop `Connection: keep-alive`. Streaming requests remain bounded by Vercel's function `maxDuration` limit; users can toggle **Stream responses live** off in Settings to fall back to `POST /chat`.
 
 ## Developer
 
 **Devika Singh** — GitHub: https://github.com/devikasingh098
 
 ---
-*CampusAI — Making campus information smarter, faster, and more memorable.*
+*CampusAI — Honest, fast, and designed like a creative studio.*

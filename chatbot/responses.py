@@ -1,19 +1,36 @@
-def get_response(message):
+"""Legacy rule-based fallback helper kept for backwards compatibility.
 
-    message = message.lower()
+The active application uses `chatbot.gemini` with structured data from
+`chatbot/college_data.json`. This module no longer hardcodes stale schedules.
+"""
 
-    responses = {
-        "hello": "Hello! 👋 Welcome to CampusAI.",
-        "hi": "Hi! How can I help you?",
-        "library": "The library is open from 9 AM to 5 PM.",
-        "admission": "Admissions usually begin in June.",
-        "fees": "Please contact the accounts office for fee details.",
-        "hod": "The HOD details can be updated by the admin.",
-        "bye": "Goodbye! Have a great day 😊"
+from chatbot.gemini import load_college_kb
+
+
+def get_response(message: str) -> str:
+    text = (message or "").lower().strip()
+    if not text:
+        return "Please enter a question so I can help."
+    if any(w in text for w in ("hello", "hi", "hey")):
+        return "Hello! Welcome to CampusAI. Ask me anything about your studies or campus."
+    if "bye" in text:
+        return "Goodbye! Have a great study session."
+
+    kb = load_college_kb()
+    directory = {item.get("id"): item for item in kb.get("directory", []) if isinstance(item, dict)}
+
+    keyword_map = {
+        "library": "library_hours",
+        "admission": "admissions",
+        "fee": "fees",
+        "timetable": "timetables",
+        "contact": "contact",
     }
+    for kw, entry_id in keyword_map.items():
+        if kw in text and entry_id in directory:
+            entry = directory[entry_id]
+            prefix = "" if entry.get("verified") else "[Unverified/Demo] "
+            office = entry.get("official_office") or "the college office"
+            return f"{prefix}{entry.get('value', '')} Please confirm with {office}."
 
-    for key in responses:
-        if key in message:
-            return responses[key]
-
-    return "Sorry, I don't know the answer to that yet."
+    return "I don't have verified information for that yet. Try asking in the CampusAI chat or check your official college office."

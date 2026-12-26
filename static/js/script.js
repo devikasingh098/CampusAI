@@ -9,8 +9,29 @@
   const STORAGE_KEY_SETTINGS = 'campusai.settings.v2';
   const STORAGE_KEY_LATENCY = 'campusai.latency.v2';
 
-  const BOOT = window.__CAMPUSAI_BOOTSTRAP__ || {};
-  const COLLEGE = BOOT.collegeData || {};
+  function readBootstrap() {
+    const node = document.getElementById('campusaiBootstrap');
+    if (!node) return {};
+    try {
+      return JSON.parse(node.textContent || '{}') || {};
+    } catch {
+      return {};
+    }
+  }
+
+  const BOOT = readBootstrap();
+  const KB = BOOT.collegeKb || {
+    college_name: 'College Directory',
+    data_status: 'unavailable',
+    is_verified: false,
+    verification_note: 'No verified college directory records loaded.',
+    directory: [],
+    courses: [],
+    notices: []
+  };
+  const COURSE_CATALOG = Array.isArray(KB.courses) ? KB.courses : [];
+  const NOTICE_CATALOG = Array.isArray(KB.notices) ? KB.notices : [];
+  const DIRECTORY_LIST = Array.isArray(KB.directory) ? KB.directory : [];
 
   const DEFAULT_SETTINGS = {
     style: 'concise',
@@ -47,115 +68,29 @@
     settings: 'Settings'
   };
 
-  // Course metadata built strictly around the 5 degrees listed in college_data.json
-  const COURSE_CATALOG = [
-    {
-      code: 'BCA',
-      name: 'Bachelor of Computer Applications',
-      category: 'computing',
-      tag: 'Computing',
-      duration: 'Undergraduate Track',
-      description: 'Core programming, databases, web engineering, and applied data skills tailored for software & tech careers.',
-      topics: ['Python', 'DBMS', 'Data Structures', 'Web Dev'],
-      prompt: 'Give me a crisp study roadmap and core subjects breakdown for BCA, including Python and DBMS tips.'
-    },
-    {
-      code: 'BBA',
-      name: 'Bachelor of Business Administration',
-      category: 'business',
-      tag: 'Business',
-      duration: 'Undergraduate Track',
-      description: 'Management fundamentals, marketing strategy, organizational behavior, and business analytics.',
-      topics: ['Management', 'Marketing', 'Finance', 'Strategy'],
-      prompt: 'Outline the key subjects and exam preparation tips for a BBA program.'
-    },
-    {
-      code: 'B.Com',
-      name: 'Bachelor of Commerce',
-      category: 'business',
-      tag: 'Commerce',
-      duration: 'Undergraduate Track',
-      description: 'Financial accounting, taxation, economics, auditing, and commercial law foundations.',
-      topics: ['Accounting', 'Taxation', 'Economics', 'Auditing'],
-      prompt: 'Help me understand the core topics in B.Com and how to master financial accounting quickly.'
-    },
-    {
-      code: 'BA',
-      name: 'Bachelor of Arts',
-      category: 'arts',
-      tag: 'Humanities',
-      duration: 'Undergraduate Track',
-      description: 'Critical thinking, communication, literature, social sciences, and structured academic writing.',
-      topics: ['Writing', 'Literature', 'Sociology', 'Policy'],
-      prompt: 'Suggest effective academic writing and study frameworks for BA students.'
-    },
-    {
-      code: 'B.Sc.',
-      name: 'Bachelor of Science',
-      category: 'science',
-      tag: 'Science',
-      duration: 'Undergraduate Track',
-      description: 'Analytical reasoning, quantitative methods, scientific foundations, and lab-ready problem solving.',
-      topics: ['Mathematics', 'Statistics', 'Lab Theory', 'Data Science'],
-      prompt: 'Give me a structured study guide covering quantitative problem-solving and Data Science basics for B.Sc. students.'
-    }
-  ];
+  function statusTagText(item) {
+    if (!item) return 'UNVERIFIED';
+    if (item.verified === true && item.status === 'system_feature') return 'ACTIVE';
+    if (item.verified === true) return 'VERIFIED';
+    if (item.status === 'unavailable') return 'UNAVAILABLE';
+    return 'DEMO · UNVERIFIED';
+  }
 
-  // Build real notices grounded in chatbot/college_data.json
   function buildNotices() {
-    const collegeName = COLLEGE.college_name || 'ABC College';
-    return [
-      {
-        id: 'admissions',
-        featured: true,
-        category: 'Admissions',
-        date: 'Annual Cycle · June',
-        priority: 'IMPORTANT DISPATCH',
-        title: `Admissions at ${collegeName} open every June`,
-        body: `${COLLEGE.admission || 'Admissions usually begin in June every year.'} Programs listed in the college directory include ${COLLEGE.courses || 'BCA, BBA, B.Com, BA, B.Sc.'}. Keep your academic transcripts and ID proofs ready before the window opens.`,
-        prompt: `What should I prepare for admissions at ${collegeName}?`
-      },
-      {
-        id: 'library',
-        featured: false,
-        category: 'Library',
-        date: 'Mon – Sat',
-        priority: 'SCHEDULE',
-        title: 'Main Library Reading & Issue Hours',
-        body: COLLEGE.library_hours || 'The library is open from 9:00 AM to 5:00 PM, Monday to Saturday.',
-        prompt: `Confirm the library hours and study tips for ${collegeName}.`
-      },
-      {
-        id: 'fees',
-        featured: false,
-        category: 'Accounts',
-        date: 'Ongoing Notice',
-        priority: 'ACCOUNTS DESK',
-        title: 'Fee Structure & Payment Enquiries',
-        body: COLLEGE.fees || 'Please contact the Accounts Office for the latest fee structure.',
-        prompt: `How should I check the latest fee structure at ${collegeName}?`
-      },
-      {
-        id: 'academics',
-        featured: false,
-        category: 'Academics',
-        date: 'Always On',
-        priority: 'STUDY DESK',
-        title: '24/7 CampusAI Academic Study Support',
-        body: 'Stuck on Python syntax, SQL joins, DBMS normalization, or Data Science fundamentals? Switch the subject pill in Ask AI for focused, step-by-step explanations and code examples.',
-        prompt: 'Create a quick 5-topic revision checklist for Python and DBMS exams.'
-      },
-      {
-        id: 'contact',
-        featured: false,
-        category: 'Campus',
-        date: 'Directory',
-        priority: 'OFFICE INFO',
-        title: 'Campus Contact & Principal Directory',
-        body: `${COLLEGE.contact || 'Contact the college office for official enquiries.'} Location: ${COLLEGE.location || 'Main Campus'}. Principal: ${COLLEGE.principal || 'College Principal'}.`,
-        prompt: `Share the contact details and location of ${collegeName}.`
+    return NOTICE_CATALOG;
+  }
+
+  function sanitizeHttpUrl(url) {
+    if (!url || typeof url !== 'string') return null;
+    try {
+      const parsed = new URL(url, window.location.origin);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:') {
+        return url;
       }
-    ];
+      return null;
+    } catch {
+      return null;
+    }
   }
 
   /* -------------------------------------------------------------
@@ -168,13 +103,24 @@
     settings: { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_KEY_SETTINGS, {}) },
     latency: loadJSON(STORAGE_KEY_LATENCY, { samples: [], lastTtft: null, lastTotal: null }),
     health: {
+      status: 'ok',
       ai_configured: Boolean(BOOT.aiConfigured),
+      ai_connection_status: (BOOT.aiVerification && BOOT.aiVerification.state) || (BOOT.aiConfigured ? 'untested' : 'not_configured'),
+      ai_last_verified_at: (BOOT.aiVerification && BOOT.aiVerification.checked_at) || null,
+      ai_last_latency_ms: (BOOT.aiVerification && BOOT.aiVerification.latency_ms) || null,
       streaming: true,
-      model: BOOT.modelName || 'gemini-3.5-flash',
-      college_name: COLLEGE.college_name || 'ABC College',
-      kb_loaded: Object.keys(COLLEGE).length > 0
+      model: BOOT.modelName || 'gemini-3.5-flash-lite',
+      college_name: KB.college_name || 'College Directory',
+      kb_loaded: DIRECTORY_LIST.length > 0,
+      kb_status: KB.data_status || 'unavailable',
+      kb_verified: Boolean(KB.is_verified),
+      kb_summary: null
     },
     isStreaming: false,
+    isSending: false,
+    storageWarningShown: false,
+    lastFocusedBeforeCmd: null,
+    cmdActiveIndex: 0,
     abortController: null,
     historyFilter: 'all',
     courseCategory: 'all',
@@ -235,6 +181,7 @@
     toggleReducedMotion: document.getElementById('toggleReducedMotion'),
     diagList: document.getElementById('diagList'),
     refreshHealthBtn: document.getElementById('refreshHealthBtn'),
+    pingAiBtn: document.getElementById('pingAiBtn'),
     settingsDirectoryDl: document.getElementById('settingsDirectoryDl'),
     exportAllChatsBtn: document.getElementById('exportAllChatsBtn'),
     settingsClearDataBtn: document.getElementById('settingsClearDataBtn'),
@@ -251,8 +198,10 @@
      ------------------------------------------------------------- */
   function loadJSON(key, fallback) {
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
     } catch {
       return fallback;
     }
@@ -260,9 +209,14 @@
 
   function saveJSON(key, val) {
     try {
-      localStorage.setItem(key, JSON.stringify(val));
+      window.localStorage.setItem(key, JSON.stringify(val));
+      return true;
     } catch {
-      // Ignore quota errors gracefully
+      if (!state.storageWarningShown && el.toast) {
+        state.storageWarningShown = true;
+        showToast('Browser storage unavailable — keeping data for this session only');
+      }
+      return false;
     }
   }
 
@@ -528,7 +482,13 @@
     document.body.classList.toggle('chat-active', target === 'chat');
 
     el.routeLinks.forEach((link) => {
-      link.classList.toggle('active', link.dataset.route === target);
+      const isActive = link.dataset.route === target;
+      link.classList.toggle('active', isActive);
+      if (isActive) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
     });
 
     document.title = `CampusAI — ${VIEW_TITLES[target]}`;
@@ -790,10 +750,13 @@
       stopStreaming();
       return;
     }
+    if (state.isSending) return;
 
     const raw = overrideText !== undefined ? overrideText : el.userInput.value;
     const text = raw.trim();
     if (!text) return;
+
+    state.isSending = true;
 
     const chat = ensureActiveChat(text);
     const historyForApi = chat.messages
@@ -970,6 +933,9 @@
       assistantMsg.isStreaming = false;
       assistantMsg.totalMs = assistantMsg.totalMs || Math.round(performance.now() - clientStart);
       recordLatency(assistantMsg.ttftMs, assistantMsg.totalMs);
+      state.health.ai_connection_status = 'verified';
+      state.health.ai_last_latency_ms = assistantMsg.totalMs;
+      applyHealthUI();
     } catch (err) {
       assistantMsg.isStreaming = false;
       if (err.name === 'AbortError') {
@@ -985,9 +951,12 @@
         assistantMsg.isError = true;
         assistantMsg.text = err.message || 'Something went wrong while reaching CampusAI.';
         cardEl.classList.add('is-error');
+        state.health.ai_connection_status = 'failed';
+        applyHealthUI();
       }
     } finally {
       streamFinished = true;
+      state.isSending = false;
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -1086,7 +1055,20 @@
       ).join('');
     }
 
-    // Course shortcut tiles
+    // Featured notice clipping from single KB source of truth
+    const featured = NOTICE_CATALOG.find((n) => n.featured) || NOTICE_CATALOG[0];
+    const clipPin = document.getElementById('clipPin');
+    const clipDate = document.getElementById('clipDate');
+    const clipTitle = document.getElementById('clipTitle');
+    const clipBody = document.getElementById('clipBody');
+    if (featured && clipTitle && clipBody) {
+      if (clipPin) clipPin.textContent = statusTagText(featured);
+      if (clipDate) clipDate.textContent = (featured.date || 'Date unverified').toUpperCase();
+      clipTitle.textContent = featured.title || 'Campus notice';
+      clipBody.textContent = featured.body || '';
+    }
+
+    // Course shortcut tiles directly from KB
     el.dashboardCourseRow.innerHTML = COURSE_CATALOG.map((c) =>
       `<button type="button" class="degree-tile" data-ask-course="${escapeHtml(c.code)}">` +
         `<span class="dt-code">${escapeHtml(c.code)}</span>` +
@@ -1094,21 +1076,22 @@
       `</button>`
     ).join('');
 
-    // Student resources grounded strictly in college_data.json
-    const resources = [
-      { label: 'College', val: COLLEGE.college_name },
-      { label: 'Library Hours', val: COLLEGE.library_hours },
-      { label: 'Admissions', val: COLLEGE.admission },
-      { label: 'Contact Desk', val: COLLEGE.contact },
-      { label: 'Location', val: COLLEGE.location }
-    ].filter((r) => r.val);
+    // Student resources directly from structured KB directory (honest status tags)
+    const preferredIds = ['college_identity', 'library_hours', 'admissions', 'fees', 'contact', 'location'];
+    const byId = new Map(DIRECTORY_LIST.map((d) => [d.id, d]));
+    const resources = preferredIds.map((id) => byId.get(id)).filter(Boolean);
 
-    el.dashboardResourceList.innerHTML = resources.map((r) =>
-      `<div class="resource-row">` +
-        `<div class="resource-label">${escapeHtml(r.label)}</div>` +
-        `<div class="resource-value">${escapeHtml(r.val)}</div>` +
-      `</div>`
-    ).join('');
+    el.dashboardResourceList.innerHTML = resources.length
+      ? resources.map((r) => {
+          const badge = r.verified === true ? 'VERIFIED' : (r.status === 'unavailable' ? 'UNAVAILABLE' : 'DEMO');
+          return (
+            `<div class="resource-row">` +
+              `<div class="resource-label">${escapeHtml(r.label)} <span class="kb-status-chip">${escapeHtml(badge)}</span></div>` +
+              `<div class="resource-value">${escapeHtml(r.value)}</div>` +
+            `</div>`
+          );
+        }).join('')
+      : `<div class="resource-row"><div class="resource-value">No directory records loaded.</div></div>`;
   }
 
   /* -------------------------------------------------------------
@@ -1184,7 +1167,7 @@
 
     if (!list.length) {
       el.coursesGrid.innerHTML =
-        `<div class="empty-panel" style="grid-column: 1 / -1">` +
+        `<div class="empty-panel empty-panel-full">` +
           `<h3>No courses match "${escapeHtml(q)}"</h3>` +
           `<p>Try clearing your filter or ask CampusAI about any subject.</p>` +
         `</div>`;
@@ -1195,7 +1178,7 @@
       `<article class="course-poster">` +
         `<div>` +
           `<div class="cp-top">` +
-            `<span class="cp-tag">${escapeHtml(c.tag)}</span>` +
+            `<span class="cp-tag">${escapeHtml(c.tag)} · ${escapeHtml(c.verified === true ? 'VERIFIED' : 'DEMO')}</span>` +
             `<span class="cp-index">${String(idx + 1).padStart(2, '0')}</span>` +
           `</div>` +
           `<h2 class="cp-code">${escapeHtml(c.code)}</h2>` +
@@ -1221,23 +1204,28 @@
       : all.filter((n) => n.category === state.noticeCategory);
 
     if (!filtered.length) {
-      el.noticesContainer.innerHTML = `<div class="empty-panel" style="grid-column: 1 / -1"><h3>No notices in this category</h3></div>`;
+      el.noticesContainer.innerHTML = `<div class="empty-panel empty-panel-full"><h2>No notices in this category</h2></div>`;
       return;
     }
 
     el.noticesContainer.innerHTML = filtered.map((n) => {
+      const badge = statusTagText(n);
+      const officeNote = n.official_office ? `<span class="notice-source-muted">Source: ${escapeHtml(n.official_office)}</span>` : '';
+      const safeSrc = sanitizeHttpUrl(n.source_url);
+      const srcLink = safeSrc ? ` · <a href="${escapeHtml(safeSrc)}" target="_blank" rel="noopener noreferrer">Official link</a>` : '';
       if (n.featured && state.noticeCategory === 'all') {
         return (
           `<article class="notice-feature">` +
             `<div>` +
-              `<span class="notice-priority">${escapeHtml(n.priority)}</span>` +
+              `<span class="notice-priority">${escapeHtml(badge)}</span>` +
               `<h2>${escapeHtml(n.title)}</h2>` +
               `<p>${escapeHtml(n.body)}</p>` +
+              `<p class="notice-feature-meta">${officeNote}${srcLink}</p>` +
             `</div>` +
             `<div class="notice-feature-side">` +
               `<div>` +
-                `<div class="notice-cat-pill" style="display:inline-block">${escapeHtml(n.category)}</div>` +
-                `<p style="margin-top:10px;font-family:var(--font-mono);font-size:0.78rem;font-weight:700">${escapeHtml(n.date)}</p>` +
+                `<div class="notice-cat-pill notice-cat-inline">${escapeHtml(n.category)}</div>` +
+                `<p class="notice-feature-date">${escapeHtml(n.date || 'Date unverified')}</p>` +
               `</div>` +
               `<button type="button" class="notice-ask-link" data-prompt="${escapeHtml(n.prompt)}">Ask CampusAI →</button>` +
             `</div>` +
@@ -1248,11 +1236,12 @@
         `<article class="notice-card">` +
           `<div>` +
             `<div class="notice-meta-row">` +
-              `<span class="notice-cat-pill">${escapeHtml(n.category)}</span>` +
-              `<span>${escapeHtml(n.date)}</span>` +
+              `<span class="notice-cat-pill">${escapeHtml(n.category)} · ${escapeHtml(badge)}</span>` +
+              `<span>${escapeHtml(n.date || 'Unverified')}</span>` +
             `</div>` +
-            `<h3>${escapeHtml(n.title)}</h3>` +
+            `<h2>${escapeHtml(n.title)}</h2>` +
             `<p>${escapeHtml(n.body)}</p>` +
+            (officeNote ? `<p class="notice-office-meta">${officeNote}${srcLink}</p>` : '') +
           `</div>` +
           `<button type="button" class="notice-ask-link" data-prompt="${escapeHtml(n.prompt)}">Ask CampusAI →</button>` +
         `</article>`
@@ -1265,15 +1254,20 @@
      ------------------------------------------------------------- */
   function renderSettings() {
     el.settingStyleGroup.querySelectorAll('.style-option').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.style === state.settings.style);
+      const isActive = btn.dataset.style === state.settings.style;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
     });
     el.toggleStreaming.checked = Boolean(state.settings.streaming);
     el.toggleEnterSend.checked = Boolean(state.settings.enterToSend);
     el.toggleReducedMotion.checked = Boolean(state.settings.reducedMotion);
 
-    const entries = Object.entries(COLLEGE);
-    el.settingsDirectoryDl.innerHTML = entries.length
-      ? entries.map(([k, v]) => `<dt>${escapeHtml(k.replace(/_/g, ' '))}</dt><dd>${escapeHtml(v)}</dd>`).join('')
+    el.settingsDirectoryDl.innerHTML = DIRECTORY_LIST.length
+      ? DIRECTORY_LIST.map((entry) => {
+          const badge = statusTagText(entry);
+          const office = entry.official_office ? ` (Confirm: ${entry.official_office})` : '';
+          return `<dt>${escapeHtml(entry.label)} <span class="kb-status-chip">${escapeHtml(badge)}</span></dt><dd>${escapeHtml(entry.value)}${escapeHtml(office)}</dd>`;
+        }).join('')
       : '<dd>No college directory records loaded.</dd>';
 
     renderDiagnostics();
@@ -1285,11 +1279,22 @@
       ? `${(samples.reduce((a, b) => a + b, 0) / samples.length / 1000).toFixed(2)}s`
       : '—';
 
+    const connLabels = {
+      not_configured: ['Not configured (missing key)', true],
+      untested: ['Key present — not tested yet', true],
+      verified: ['Verified live', false],
+      failed: ['Last test/call failed', true]
+    };
+    const [connText, connWarn] = connLabels[state.health.ai_connection_status] || ['Unknown', true];
+    const kbStatusText = KB.is_verified ? 'Verified' : (KB.data_status === 'demo_placeholder' ? 'Demo / Unverified' : 'Unavailable');
+
     const rows = [
-      { label: 'AI Backend Key', val: state.health.ai_configured ? 'Connected' : 'Missing GEMINI_API_KEY', warn: !state.health.ai_configured },
-      { label: 'Streaming (SSE)', val: state.health.streaming ? 'Supported' : 'Unavailable', warn: !state.health.streaming },
-      { label: 'Model', val: state.health.model || '—', warn: false },
-      { label: 'College Directory', val: state.health.kb_loaded ? 'Loaded & Grounded' : 'Empty', warn: !state.health.kb_loaded },
+      { label: 'Flask Server', val: state.health.status === 'ok' ? 'Running' : 'Unreachable', warn: state.health.status !== 'ok' },
+      { label: 'GEMINI_API_KEY', val: state.health.ai_configured ? 'Present (hidden)' : 'Missing', warn: !state.health.ai_configured },
+      { label: 'Gemini Connection', val: connText, warn: connWarn },
+      { label: 'Active Model', val: state.health.model || '—', warn: false },
+      { label: 'Streaming (SSE)', val: state.health.streaming ? 'Available' : 'Unavailable', warn: !state.health.streaming },
+      { label: 'Knowledge Base', val: kbStatusText, warn: !KB.is_verified },
       { label: 'Last TTFT', val: state.latency.lastTtft ? `${(state.latency.lastTtft / 1000).toFixed(2)}s` : '—', warn: false },
       { label: 'Session Avg Total', val: avg, warn: false },
       { label: 'Saved Local Threads', val: String(state.chats.length), warn: false }
@@ -1305,10 +1310,55 @@
 
   function applyHealthUI() {
     const ok = Boolean(state.health.ai_configured);
-    el.railStatusLed.classList.toggle('online', ok);
-    el.railStatusLabel.textContent = ok ? 'AI Live · Ready' : 'Setup Needed';
-    el.railStatusSub.textContent = ok ? (state.settings.streaming ? 'Streaming enabled' : 'Sync mode') : 'Add GEMINI_API_KEY';
+    const conn = state.health.ai_connection_status || (ok ? 'untested' : 'not_configured');
+
+    el.railStatusLed.classList.remove('online', 'warn', 'err');
+    if (!ok) {
+      el.railStatusLed.classList.add('err');
+      el.railStatusLabel.textContent = 'Setup Needed';
+      el.railStatusSub.textContent = 'Add GEMINI_API_KEY';
+    } else if (conn === 'verified') {
+      el.railStatusLed.classList.add('online');
+      el.railStatusLabel.textContent = 'AI Verified · Live';
+      el.railStatusSub.textContent = state.settings.streaming ? 'Streaming enabled' : 'Sync mode';
+    } else if (conn === 'failed') {
+      el.railStatusLed.classList.add('err');
+      el.railStatusLabel.textContent = 'AI Error';
+      el.railStatusSub.textContent = 'Check Diagnostics';
+    } else {
+      el.railStatusLed.classList.add('warn');
+      el.railStatusLabel.textContent = 'Key Set · Untested';
+      el.railStatusSub.textContent = 'Test in Settings';
+    }
     el.apiWarningBanner.hidden = ok;
+  }
+
+  async function runAiPing() {
+    if (!el.pingAiBtn) return;
+    el.pingAiBtn.disabled = true;
+    const orig = el.pingAiBtn.textContent;
+    el.pingAiBtn.textContent = 'Testing…';
+    try {
+      const res = await fetch('/api/diagnostics/ping', { method: 'POST', cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        state.health.ai_connection_status = 'verified';
+        state.health.ai_last_latency_ms = data.latency_ms || null;
+        if (data.model) state.health.model = data.model;
+        showToast(`Gemini verified (${data.latency_ms} ms)`);
+      } else {
+        state.health.ai_connection_status = data.ai_connection_status || 'failed';
+        showToast(data.error || 'Gemini connection test failed');
+      }
+    } catch {
+      state.health.ai_connection_status = 'failed';
+      showToast('Could not reach /api/diagnostics/ping');
+    } finally {
+      el.pingAiBtn.disabled = false;
+      el.pingAiBtn.textContent = orig;
+      applyHealthUI();
+      if (state.view === 'settings') renderDiagnostics();
+    }
   }
 
   async function refreshHealth(showFeedback = false) {
@@ -1336,6 +1386,8 @@
      COMMAND PALETTE (CTRL/CMD + K)
      ------------------------------------------------------------- */
   function openCmdPalette() {
+    state.lastFocusedBeforeCmd = document.activeElement;
+    state.cmdActiveIndex = 0;
     el.cmdOverlay.hidden = false;
     el.cmdInput.value = '';
     renderCmdResults('');
@@ -1344,6 +1396,18 @@
 
   function closeCmdPalette() {
     el.cmdOverlay.hidden = true;
+    if (state.lastFocusedBeforeCmd && typeof state.lastFocusedBeforeCmd.focus === 'function') {
+      state.lastFocusedBeforeCmd.focus({ preventScroll: true });
+      state.lastFocusedBeforeCmd = null;
+    }
+  }
+
+  function updateCmdSelection() {
+    const nodes = el.cmdResults.querySelectorAll('.cmd-item');
+    nodes.forEach((n, i) => n.classList.toggle('selected', i === state.cmdActiveIndex));
+    if (nodes[state.cmdActiveIndex]) {
+      nodes[state.cmdActiveIndex].scrollIntoView({ block: 'nearest' });
+    }
   }
 
   function renderCmdResults(query) {
@@ -1546,7 +1610,7 @@
       input.type = 'text';
       input.value = chat.title;
       input.maxLength = 80;
-      input.style.cssText = 'font-family:var(--font-display);font-weight:800;font-size:1rem;padding:4px 8px;border:2px solid var(--cobalt);border-radius:6px;background:#fff;max-width:260px;';
+      input.className = 'chat-title-input';
       el.chatTitleDisplay.replaceWith(input);
       input.focus();
       input.select();
@@ -1654,6 +1718,7 @@
     });
 
     el.refreshHealthBtn.addEventListener('click', () => refreshHealth(true));
+    if (el.pingAiBtn) el.pingAiBtn.addEventListener('click', runAiPing);
 
     el.exportAllChatsBtn.addEventListener('click', () => {
       if (!state.chats.length) {
@@ -1679,7 +1744,27 @@
     el.cmdOverlay.addEventListener('click', (e) => {
       if (e.target === el.cmdOverlay) closeCmdPalette();
     });
-    el.cmdInput.addEventListener('input', () => renderCmdResults(el.cmdInput.value));
+    el.cmdInput.addEventListener('input', () => {
+      state.cmdActiveIndex = 0;
+      renderCmdResults(el.cmdInput.value);
+      updateCmdSelection();
+    });
+    el.cmdInput.addEventListener('keydown', (ev) => {
+      const nodes = el.cmdResults.querySelectorAll('.cmd-item');
+      if (!nodes.length) return;
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        state.cmdActiveIndex = (state.cmdActiveIndex + 1) % nodes.length;
+        updateCmdSelection();
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        state.cmdActiveIndex = (state.cmdActiveIndex - 1 + nodes.length) % nodes.length;
+        updateCmdSelection();
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        nodes[state.cmdActiveIndex]?.click();
+      }
+    });
 
     // Global keyboard shortcuts
     document.addEventListener('keydown', (e) => {
