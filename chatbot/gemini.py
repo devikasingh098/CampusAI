@@ -12,7 +12,7 @@ from google.genai import types
 load_dotenv()
 
 DATA_PATH = Path(__file__).resolve().parent / "college_data.json"
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_HISTORY_TURNS = 10
 MAX_MESSAGE_CHARS = 4000
 

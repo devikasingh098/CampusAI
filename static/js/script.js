@@ -1009,10 +1009,12 @@
       if (reader) {
         const activeReader = reader;
         reader = null;
-        try {
-          controller.abort();
-        } catch {
-          // Already aborted.
+        if (!streamFinished) {
+          try {
+            controller.abort();
+          } catch {
+            // Already aborted.
+          }
         }
         activeReader.cancel().catch(() => {}).finally(() => {
           try {
