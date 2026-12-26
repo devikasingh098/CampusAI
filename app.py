@@ -20,6 +20,7 @@ from chatbot.gemini import (
     ping_gemini,
     record_ai_verification,
 )
+from chatbot.observability import get_metrics_snapshot, record_metric
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -227,6 +228,7 @@ def health():
             "status": "ok",  # Flask server health only (NOT proof of Gemini connectivity)
             "ai_configured": configured,
             "ai_connection_status": verification["state"],  # not_configured | untested | verified | failed
+            "ai_verification_scope": "instance_local",  # Never global across Vercel serverless instances
             "ai_last_verified_at": verification["checked_at"],
             "ai_last_latency_ms": verification["latency_ms"],
             "streaming": True,
@@ -238,6 +240,8 @@ def health():
             "kb_summary": kb_summary,
             "rate_limit_per_min": RATE_LIMIT_MAX,
             "rate_limit_scope": "per_instance_best_effort",
+            "metrics_scope": "instance_local",
+            "metrics": get_metrics_snapshot(),
         }
     )
 
@@ -246,20 +250,24 @@ def health():
 def diagnostics_ping():
     allowed, retry_after = _check_rate_limit()
     if not allowed:
+        record_metric("diagnostics_ping", "rate_limited", 429, get_model_name(), logger=app.logger)
         resp = jsonify({"ok": False, "error": "Too many requests. Please wait before testing again."})
         resp.headers["Retry-After"] = str(retry_after)
         return resp, 429
 
     if not is_ai_configured():
         err_msg, status = _friendly_error(RuntimeError("missing GEMINI_API_KEY environment variable"))
-        return jsonify({"ok": False, "ai_connection_status": "not_configured", "error": err_msg}), status
+        return jsonify({"ok": False, "ai_connection_status": "not_configured", "ai_verification_scope": "instance_local", "error": err_msg}), status
 
     try:
         result = ping_gemini()
+        outcome = "success" if result["ok"] else "error"
+        record_metric("diagnostics_ping", outcome, 200 if result["ok"] else 502, result["model"], total_ms=result["latency_ms"], logger=app.logger)
         return jsonify(
             {
                 "ok": result["ok"],
                 "ai_connection_status": "verified" if result["ok"] else "failed",
+                "ai_verification_scope": "instance_local",
                 "model": result["model"],
                 "latency_ms": result["latency_ms"],
             }
@@ -267,8 +275,10 @@ def diagnostics_ping():
     except Exception as exc:
         record_ai_verification(False)
         err_msg, status = _friendly_error(exc)
+        outcome = "timeout" if status == 504 else "error"
+        record_metric("diagnostics_ping", outcome, status, get_model_name(), logger=app.logger)
         app.logger.warning("/api/diagnostics/ping failed with %s (HTTP %d)", type(exc).__name__, status)
-        return jsonify({"ok": False, "ai_connection_status": "failed", "error": err_msg}), status
+        return jsonify({"ok": False, "ai_connection_status": "failed", "ai_verification_scope": "instance_local", "error": err_msg}), status
 
 
 @app.route("/api/college-data")
@@ -283,6 +293,7 @@ def college_data():
 def chat():
     allowed, retry_after = _check_rate_limit()
     if not allowed:
+        record_metric("chat", "rate_limited", 429, get_model_name(), logger=app.logger)
         msg = "Too many messages sent quickly. Please wait a moment and try again."
         resp = jsonify({"error": msg, "reply": msg})
         resp.headers["Retry-After"] = str(retry_after)
@@ -305,12 +316,16 @@ def chat():
         reply = ask_gemini(message, history=history, style=style, subject=subject)
         total_ms = round((time.perf_counter() - started) * 1000)
         record_ai_verification(bool(reply), latency_ms=total_ms)
+        record_metric("chat", "success" if reply else "error", 200, get_model_name(), total_ms=total_ms, logger=app.logger)
         resp = jsonify({"reply": reply, "total_ms": total_ms, "model": get_model_name()})
         resp.headers["X-Response-Time-Ms"] = str(total_ms)
         return resp
     except Exception as exc:
+        total_ms = round((time.perf_counter() - started) * 1000)
         record_ai_verification(False)
         err_msg, status = _friendly_error(exc)
+        outcome = "timeout" if status == 504 else "error"
+        record_metric("chat", outcome, status, get_model_name(), total_ms=total_ms, logger=app.logger)
         app.logger.warning("/chat failed with %s (HTTP %d)", type(exc).__name__, status)
         return jsonify({"error": err_msg, "reply": err_msg}), status
 
@@ -319,6 +334,7 @@ def chat():
 def chat_stream():
     allowed, retry_after = _check_rate_limit()
     if not allowed:
+        record_metric("chat_stream", "rate_limited", 429, get_model_name(), logger=app.logger)
         resp = jsonify({"error": "Too many messages sent quickly. Please wait a moment and try again."})
         resp.headers["Retry-After"] = str(retry_after)
         return resp, 429
@@ -340,8 +356,9 @@ def chat_stream():
         ttft_ms = None
         emitted = False
         stream_gen = None
+        model_name = get_model_name()
         try:
-            yield f"data: {json.dumps({'type': 'start', 'model': get_model_name()})}\n\n"
+            yield f"data: {json.dumps({'type': 'start', 'model': model_name})}\n\n"
             stream_gen = ask_gemini_stream(message, history=history, style=style, subject=subject)
             for chunk in stream_gen:
                 if ttft_ms is None:
@@ -351,17 +368,22 @@ def chat_stream():
             total_ms = round((time.perf_counter() - started) * 1000)
             if not emitted:
                 record_ai_verification(False, latency_ms=total_ms)
+                record_metric("chat_stream", "error", 502, model_name, total_ms=total_ms, logger=app.logger)
                 yield f"data: {json.dumps({'type': 'error', 'error': 'CampusAI returned an empty reply. Please try rephrasing your question.'})}\n\n"
                 return
             record_ai_verification(True, latency_ms=total_ms)
+            record_metric("chat_stream", "success", 200, model_name, total_ms=total_ms, ttft_ms=ttft_ms, logger=app.logger)
             yield f"data: {json.dumps({'type': 'done', 'ttft_ms': ttft_ms, 'total_ms': total_ms})}\n\n"
             return
         except GeneratorExit:
             # Client cancelled/closed stream early (e.g., Stop generating or reader.cancel()).
             return
         except Exception as exc:
+            total_ms = round((time.perf_counter() - started) * 1000)
             record_ai_verification(False)
             err_msg, status = _friendly_error(exc)
+            outcome = "timeout" if status == 504 else "error"
+            record_metric("chat_stream", outcome, status, model_name, total_ms=total_ms, ttft_ms=ttft_ms, logger=app.logger)
             app.logger.warning("/chat/stream failed with %s (HTTP %d)", type(exc).__name__, status)
             yield f"data: {json.dumps({'type': 'error', 'error': err_msg, 'status': status})}\n\n"
             return

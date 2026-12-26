@@ -1281,12 +1281,21 @@
 
     const connLabels = {
       not_configured: ['Not configured (missing key)', true],
-      untested: ['Key present — not tested yet', true],
-      verified: ['Verified live', false],
-      failed: ['Last test/call failed', true]
+      untested: ['Untested (this instance)', true],
+      verified: ['Verified (this instance)', false],
+      failed: ['Failed (this instance)', true]
     };
     const [connText, connWarn] = connLabels[state.health.ai_connection_status] || ['Unknown', true];
     const kbStatusText = KB.is_verified ? 'Verified' : (KB.data_status === 'demo_placeholder' ? 'Demo / Unverified' : 'Unavailable');
+
+    const m = state.health.metrics || null;
+    const fmtMs = (v) => (typeof v === 'number' ? `${(v / 1000).toFixed(2)}s` : '—');
+    const metricRows = m ? [
+      { label: 'Instance AI Requests', val: `${m.requests_total} (${m.requests_success} ok · ${m.requests_error} err)`, warn: m.requests_error > 0 },
+      { label: 'Error / Timeout Rate', val: `${(m.error_rate * 100).toFixed(1)}% / ${(m.timeout_rate * 100).toFixed(1)}%`, warn: m.error_rate > 0 || m.timeout_rate > 0 },
+      { label: 'Instance TTFT p50 / p95', val: `${fmtMs(m.ttft_ms && m.ttft_ms.p50)} / ${fmtMs(m.ttft_ms && m.ttft_ms.p95)}`, warn: false },
+      { label: 'Instance Total p50 / p95', val: `${fmtMs(m.latency_ms && m.latency_ms.p50)} / ${fmtMs(m.latency_ms && m.latency_ms.p95)}`, warn: false }
+    ] : [];
 
     const rows = [
       { label: 'Flask Server', val: state.health.status === 'ok' ? 'Running' : 'Unreachable', warn: state.health.status !== 'ok' },
@@ -1295,7 +1304,8 @@
       { label: 'Active Model', val: state.health.model || '—', warn: false },
       { label: 'Streaming (SSE)', val: state.health.streaming ? 'Available' : 'Unavailable', warn: !state.health.streaming },
       { label: 'Knowledge Base', val: kbStatusText, warn: !KB.is_verified },
-      { label: 'Last TTFT', val: state.latency.lastTtft ? `${(state.latency.lastTtft / 1000).toFixed(2)}s` : '—', warn: false },
+      ...metricRows,
+      { label: 'Session Last TTFT', val: state.latency.lastTtft ? `${(state.latency.lastTtft / 1000).toFixed(2)}s` : '—', warn: false },
       { label: 'Session Avg Total', val: avg, warn: false },
       { label: 'Saved Local Threads', val: String(state.chats.length), warn: false }
     ];
@@ -1319,16 +1329,16 @@
       el.railStatusSub.textContent = 'Add GEMINI_API_KEY';
     } else if (conn === 'verified') {
       el.railStatusLed.classList.add('online');
-      el.railStatusLabel.textContent = 'AI Verified · Live';
-      el.railStatusSub.textContent = state.settings.streaming ? 'Streaming enabled' : 'Sync mode';
+      el.railStatusLabel.textContent = 'AI Verified · Local';
+      el.railStatusSub.textContent = state.settings.streaming ? 'This instance checked' : 'Sync mode';
     } else if (conn === 'failed') {
       el.railStatusLed.classList.add('err');
-      el.railStatusLabel.textContent = 'AI Error';
+      el.railStatusLabel.textContent = 'AI Error · Local';
       el.railStatusSub.textContent = 'Check Diagnostics';
     } else {
       el.railStatusLed.classList.add('warn');
       el.railStatusLabel.textContent = 'Key Set · Untested';
-      el.railStatusSub.textContent = 'Test in Settings';
+      el.railStatusSub.textContent = 'Instance-local state';
     }
     el.apiWarningBanner.hidden = ok;
   }

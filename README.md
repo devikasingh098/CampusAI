@@ -78,9 +78,30 @@ node tests/test_xss.js
 node --check static/js/script.js
 ```
 
-## Updating College Information
+## Updating College Information (Single-File Workflow)
 
-Edit `chatbot/college_data.json` with your institution's real details. Set `"verified": true`, `"status": "verified"`, `"source_url"`, and `"last_updated"` **only** for entries you have confirmed with official sources. Leave unconfirmed entries marked `"verified": false` so CampusAI never presents placeholders as facts.
+All college records, courses, and notices live in **one file**: `chatbot/college_data.json`. You do **not** need to edit `index.html`, `script.js`, or `app.py` to update campus information.
+
+1. Edit `chatbot/college_data.json` with your real institutional data.
+2. For each confirmed record, set `"verified": true`, `"status": "verified"`, `"source_url"` (an `https://` official URL), and `"last_updated"` (ISO date, e.g. `"2026-12-26"`). Leave unconfirmed records marked `"verified": false`.
+3. Validate before committing:
+   ```powershell
+   python scripts/validate_kb.py
+   ```
+   The validator blocks any `verified: true` entry that is missing a valid `source_url`, missing `last_updated`, or still contains placeholder text (`ABC College`, `Dr. ABC`, `+91-9876543210`, `abccollege.edu`, `Main Campus, City, State`), and prints the checklist of items awaiting official confirmation.
+4. Commit and push to `main` — Vercel redeploys automatically and updates Dashboard, Courses, Notices, Settings, and Gemini grounding together.
+
+## Observability & Rate Limiting on Vercel
+
+- **Instance-local diagnostics**: Because Vercel serverless functions run across stateless containers, `/api/health`'s `ai_connection_status` and `metrics` are explicitly scoped as `"instance_local"`. A successful call on Instance A does not make Instance B report `"verified"` — the UI labels this clearly (`(this instance)`).
+- **Privacy-safe structured logs**: Every `/chat`, `/chat/stream`, and `/api/diagnostics/ping` call emits a one-line JSON event (`{"event":"campusai_metric", ...}`) containing only `endpoint`, `outcome`, `status`, `model`, `total_ms`, and `ttft_ms`. **Zero** API keys, prompts, conversation history, responses, or client IPs are logged or stored.
+- **Rate limiting evaluation**: No Redis or paid dependency was added.
+
+| Option | Cross-Instance? | Cost | Recommendation |
+| --- | --- | --- | --- |
+| Built-in sliding-window limiter (`RATE_LIMIT_PER_MIN=20`) | No (warm instance only) | Free | Active default; blocks single-instance bursts |
+| **Vercel WAF / Firewall rate-limit rules** | **Yes (global edge)** | Free tier / included | **Recommended next step** — zero code/deps |
+| Upstash Redis | Yes (global) | Free tier w/ limits, paid at scale | Only needed for strict per-user quotas or billing |
 
 ## API Endpoints
 
