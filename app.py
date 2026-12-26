@@ -172,9 +172,11 @@ def chat_stream():
         started = time.perf_counter()
         ttft_ms = None
         emitted = False
+        stream_gen = None
         try:
             yield f"data: {json.dumps({'type': 'start', 'model': get_model_name()})}\n\n"
-            for chunk in ask_gemini_stream(message, history=history, style=style, subject=subject):
+            stream_gen = ask_gemini_stream(message, history=history, style=style, subject=subject)
+            for chunk in stream_gen:
                 if ttft_ms is None:
                     ttft_ms = round((time.perf_counter() - started) * 1000)
                 emitted = True
@@ -182,20 +184,31 @@ def chat_stream():
             total_ms = round((time.perf_counter() - started) * 1000)
             if not emitted:
                 yield f"data: {json.dumps({'type': 'error', 'error': 'CampusAI returned an empty reply. Please try rephrasing your question.'})}\n\n"
-            else:
-                yield f"data: {json.dumps({'type': 'done', 'ttft_ms': ttft_ms, 'total_ms': total_ms})}\n\n"
+                return
+            yield f"data: {json.dumps({'type': 'done', 'ttft_ms': ttft_ms, 'total_ms': total_ms})}\n\n"
+            return
+        except GeneratorExit:
+            # Client cancelled/closed stream early (e.g., Stop generating or reader.cancel()).
+            return
         except Exception as exc:
             err_msg, status = _friendly_error(exc)
             app.logger.exception("Error in /chat/stream: %s", exc)
             yield f"data: {json.dumps({'type': 'error', 'error': err_msg, 'status': status})}\n\n"
+            return
+        finally:
+            if stream_gen is not None and hasattr(stream_gen, "close"):
+                try:
+                    stream_gen.close()
+                except Exception:
+                    pass
 
     return Response(
         stream_with_context(sse_events()),
         mimetype="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",
-            "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
+            "Content-Encoding": "identity",
         },
     )
 

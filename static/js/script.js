@@ -842,17 +842,55 @@
       subject: state.settings.subject
     };
 
+    let rafId = null;
+    let streamFinished = false;
     const scheduleRender = () => {
-      if (state.rafPending) return;
+      if (state.rafPending || streamFinished) return;
       state.rafPending = true;
-      requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
         state.rafPending = false;
+        rafId = null;
+        if (streamFinished) return;
         contentEl.innerHTML = renderMarkdown(assistantMsg.text) + '<span class="stream-cursor" aria-hidden="true"></span>';
         scrollToBottom(false);
       });
     };
 
+    const parseSseBlock = (evt) => {
+      const line = evt.split('\n').find((l) => l.startsWith('data:'));
+      if (!line) return null;
+      try {
+        return JSON.parse(line.slice(5).trim());
+      } catch {
+        return null;
+      }
+    };
+
+    const handleSseEvent = (data) => {
+      if (!data) return false;
+      if (data.type === 'chunk' && data.text) {
+        if (assistantMsg.ttftMs === null) {
+          assistantMsg.ttftMs = Math.round(performance.now() - clientStart);
+        }
+        assistantMsg.text += data.text;
+        scheduleRender();
+        return false;
+      }
+      if (data.type === 'done') {
+        assistantMsg.ttftMs = data.ttft_ms || assistantMsg.ttftMs;
+        assistantMsg.totalMs = data.total_ms || Math.round(performance.now() - clientStart);
+        streamFinished = true;
+        return true;
+      }
+      if (data.type === 'error') {
+        streamFinished = true;
+        throw new Error(data.error || 'Unable to generate response right now.');
+      }
+      return false;
+    };
+
     const clientStart = performance.now();
+    let reader = null;
 
     try {
       if (state.settings.streaming) {
@@ -869,40 +907,44 @@
           throw new Error(errData.error || errData.reply || `Server returned status ${res.status}`);
         }
 
-        const reader = res.body.getReader();
+        if (!res.body || typeof res.body.getReader !== 'function') {
+          throw new Error('Streaming is not supported by this browser. Disable live streaming in Settings.');
+        }
+
+        reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
 
-        while (true) {
+        while (!streamFinished) {
           const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
+          if (value) {
+            buffer += decoder.decode(value, { stream: true });
+          }
 
-          const events = buffer.split('\n\n');
+          const events = buffer.split(/\r?\n\r?\n/);
           buffer = events.pop() || '';
 
           for (const evt of events) {
-            const line = evt.split('\n').find((l) => l.startsWith('data:'));
-            if (!line) continue;
-            let data;
-            try {
-              data = JSON.parse(line.slice(5).trim());
-            } catch {
-              continue;
+            if (handleSseEvent(parseSseBlock(evt))) {
+              break;
             }
+          }
 
-            if (data.type === 'chunk' && data.text) {
-              if (assistantMsg.ttftMs === null) {
-                assistantMsg.ttftMs = Math.round(performance.now() - clientStart);
-              }
-              assistantMsg.text += data.text;
-              scheduleRender();
-            } else if (data.type === 'done') {
-              assistantMsg.ttftMs = data.ttft_ms || assistantMsg.ttftMs;
-              assistantMsg.totalMs = data.total_ms || Math.round(performance.now() - clientStart);
-            } else if (data.type === 'error') {
-              throw new Error(data.error || 'Unable to generate response right now.');
+          if (streamFinished) {
+            // Do not wait for serverless HTTP connection close after receiving `done`.
+            break;
+          }
+
+          if (done) {
+            // Flush any final trailing SSE event not followed by a blank line.
+            buffer += decoder.decode();
+            if (buffer.trim()) {
+              handleSseEvent(parseSseBlock(buffer));
             }
+            if (!streamFinished && assistantMsg.text.trim()) {
+              throw new Error('Connection ended before the response finished.');
+            }
+            break;
           }
         }
       } else {
@@ -918,6 +960,7 @@
         }
         assistantMsg.text = data.reply || '';
         assistantMsg.totalMs = data.total_ms || Math.round(performance.now() - clientStart);
+        streamFinished = true;
       }
 
       if (!assistantMsg.text.trim()) {
@@ -933,20 +976,52 @@
         if (!assistantMsg.text.trim()) {
           assistantMsg.text = '*Generation stopped.*';
         }
+      } else if (assistantMsg.text.trim()) {
+        // Preserve partial streamed output when an error or disconnect interrupts the stream.
+        const reason = err.message || 'Connection interrupted.';
+        assistantMsg.text += `\n\n> *Stream interrupted: ${reason}*`;
+        assistantMsg.isError = false;
       } else {
         assistantMsg.isError = true;
         assistantMsg.text = err.message || 'Something went wrong while reaching CampusAI.';
         cardEl.classList.add('is-error');
       }
     } finally {
-      state.abortController = null;
+      streamFinished = true;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      state.rafPending = false;
+
+      // Reset UI state immediately before tearing down the HTTP stream socket
+      assistantMsg.isStreaming = false;
+      if (state.abortController === controller) {
+        state.abortController = null;
+      }
       setStreamingUI(false);
       chat.updatedAt = Date.now();
       persistChats();
-      // Replace streaming node cleanly with final interactive node (Copy + Regenerate + Latency)
       const finalNode = createMessageNode(assistantMsg, chat.messages.length - 1, true);
       assistantNode.replaceWith(finalNode);
       scrollToBottom(false);
+
+      if (reader) {
+        const activeReader = reader;
+        reader = null;
+        try {
+          controller.abort();
+        } catch {
+          // Already aborted.
+        }
+        activeReader.cancel().catch(() => {}).finally(() => {
+          try {
+            activeReader.releaseLock();
+          } catch {
+            // Lock may already be released.
+          }
+        });
+      }
     }
   }
 

@@ -169,7 +169,14 @@ def ask_gemini_stream(
         contents=_build_contents(question, history),
         config=_build_config(style, subject),
     )
-    for chunk in stream:
-        text = getattr(chunk, "text", None)
-        if text:
-            yield text
+    try:
+        for chunk in stream:
+            text = getattr(chunk, "text", None)
+            if text:
+                yield text
+    finally:
+        if hasattr(stream, "close"):
+            try:
+                stream.close()
+            except Exception:
+                pass
